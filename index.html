@@ -46,6 +46,9 @@
 
     <div id="reader" hidden></div>
     <button id="cam" class="primary" type="button">เปิดกล้องสแกน</button>
+    <button id="photo" class="secondary" type="button">ถ่ายรูปบาร์โค้ด (ถ้าเปิดกล้องสแกนไม่ได้)</button>
+    <input type="file" id="file" accept="image/*" capture="environment" hidden>
+    <div id="filereader" hidden></div>
 
     <label for="barcode">บาร์โค้ด (สแกนหรือพิมพ์เอง)</label>
     <div class="row">
@@ -69,7 +72,7 @@
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
   // ===== ตั้งค่า 2 อย่างนี้ก่อนใช้งาน =====
-  const API_URL = 'https://script.google.com/macros/s/AKfycbyXPZhnoy0ErrHAMTjnUoQl1hwicXHF4H-_zbBzwYjd6xVWl5BN9Wfp2h3RxiK-6tg/exec';   // ลงท้ายด้วย /exec
+  const API_URL = 'https://script.google.com/macros/s/AKfycby1gSGzYmZ7i0T7AnM70_R1-bfk2t9pi5TqJCQhaHdf9mfGqT_4TyvG4-w3QRo46-U/exec';   // ลงท้ายด้วย /exec
   const TOKEN   = '1234';                    // ต้องตรงกับ Code.gs
   // =====================================
 
@@ -167,6 +170,22 @@
   }
 
   $('cam').addEventListener('click', toggleCamera);
+
+  // สำรอง: เปิดแอปกล้องของมือถือ ถ่ายรูปบาร์โค้ด แล้วอ่านค่าจากรูป (ไม่ต้องใช้สิทธิ์กล้องของเว็บ)
+  $('photo').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    setStatus('กำลังอ่านบาร์โค้ดจากรูป...');
+    try {
+      const fs = new Html5Qrcode('filereader', { experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+      const text = await fs.scanFile(f, false);
+      onScan(text);
+    } catch (err) {
+      setStatus('อ่านบาร์โค้ดจากรูปไม่ได้ ลองถ่ายให้ใกล้และชัดขึ้น หรือพิมพ์เลขเอง', 'err'); beep(false);
+    }
+    e.target.value = '';
+  });
   $('save').addEventListener('click', save);
   $('barcode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
 
